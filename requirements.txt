@@ -1,0 +1,9 @@
+
+Flask
+Flask-SQLAlchemy
+Flask-Migrate
+Flask-Login
+psycopg[binary]
+python-dotenv
+supabase
+pytest
