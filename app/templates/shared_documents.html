@@ -1,0 +1,56 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Shared Documents - TrustVault</title>
+</head>
+<body>
+
+    <h1>Documents Shared With Me</h1>
+
+    <hr>
+
+    {% if permissions %}
+
+        {% for item in permissions %}
+
+            <h3>{{ item.document.original_filename }}</h3>
+
+            <p>Permission: {{ item.permission }}</p>
+
+            <a href="{{ url_for(
+                'documents.access_document',
+                document_id=item.document.id
+            ) }}">
+                View Document
+            </a>
+
+            {% if item.permission == "download" %}
+
+                |
+
+                <a href="{{ url_for(
+                    'documents.download_document',
+                    document_id=item.document.id
+                ) }}">
+                    Download Document
+                </a>
+
+            {% endif %}
+
+            <hr>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>No documents have been shared with you.</p>
+
+    {% endif %}
+
+    <a href="{{ url_for('home') }}">Dashboard</a>
+
+</body>
+</html>
+

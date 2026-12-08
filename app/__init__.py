@@ -7,6 +7,9 @@ from dotenv import load_dotenv
 from app.extensions import db, migrate, login_manager
 from app.models.user import User
 from app.routes.auth import auth
+from app.routes.documents import documents
+from flask_login import login_required, current_user
+from flask import render_template
 
 
 def create_app():
@@ -39,6 +42,7 @@ def create_app():
 
     # Register authentication routes
     app.register_blueprint(auth)
+    app.register_blueprint(documents)
 
     # Load user from session
     @login_manager.user_loader
@@ -51,11 +55,9 @@ def create_app():
     # Home page
     @app.route("/")
     def home():
-        return {
-            "application": "TrustVault",
-            "message": "TrustVault backend is running!",
-            "database": "configured",
-            "status": "success"
-        }
+        return render_template(
+           "dashboard.html",
+           current_user=current_user
+        )
 
     return app

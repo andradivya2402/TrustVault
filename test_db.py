@@ -1,32 +1,20 @@
 
 from app import create_app
-from app.extensions import db
-from app.models.user import User
+from app.models.document import Document
+from app.models.audit import AuditLog
 
 app = create_app()
 
 with app.app_context():
+    documents = Document.query.all()
 
-    try:
-        users = User.query.all()
+    print("Total documents:", len(documents))
 
-        print("Database connection successful!")
-        print("Total users:", len(users))
+    for doc in documents:
+        print("Document ID:", doc.id)
+        print("Filename:", doc.original_filename)
+        print("Owner ID:", doc.owner_id)
+        print("File size:", doc.file_size)
+        print("Storage path exists:", bool(doc.storage_path))
 
-        for user in users:
-            print("User ID:", user.id)
-            print("Username:", user.username)
-            print("Email:", user.email)
-            print("Password hash exists:", bool(user.password_hash))
-
-            print(
-                "Password stored as hash:",
-                user.password_hash.startswith(("scrypt:", "pbkdf2:"))
-            )
-
-    except Exception as error:
-        print("Database error:", error)
-        db.session.rollback()
-
-    finally:
-        db.session.remove()
+    print("Total audit records:", AuditLog.query.count())

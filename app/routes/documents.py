@@ -1,0 +1,390 @@
+
+import uuid
+from io import BytesIO
+from datetime import datetime, timezone
+
+from flask import (
+    Blueprint,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    send_file,
+    abort
+)
+
+from flask_login import login_required, current_user
+from werkzeug.utils import secure_filename
+
+from app.extensions import db
+from app.models.document import Document
+from app.models.audit import AuditLog
+from app.models.permission import DocumentPermission
+from app.models.user import User
+
+from app.services.storage import (
+    upload_file,
+    download_file,
+    delete_file
+)
+
+
+documents = Blueprint("documents", __name__)
+
+ALLOWED_EXTENSIONS = {"pdf", "png", "jpg", "jpeg"}
+MAX_FILE_SIZE = 10 * 1024 * 1024
+
+
+# -------------------------------------------------
+# ALLOWED FILE CHECK
+# -------------------------------------------------
+
+def allowed_file(filename):
+    return (
+        "." in filename
+        and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+    )
+
+
+# -------------------------------------------------
+# MY DOCUMENTS
+# -------------------------------------------------
+
+@documents.route("/documents")
+@login_required
+def my_documents():
+
+    owned = Document.query.filter_by(
+        owner_id=current_user.id
+    ).order_by(Document.created_at.desc()).all()
+
+    return render_template(
+        "documents.html",
+        documents=owned
+    )
+
+
+# -------------------------------------------------
+# UPLOAD DOCUMENT
+# -------------------------------------------------
+
+@documents.route("/documents/upload", methods=["GET", "POST"])
+@login_required
+def upload_document():
+
+    if request.method == "POST":
+
+        uploaded_file = request.files.get("document")
+
+        if not uploaded_file or not uploaded_file.filename:
+            flash("Please select a file.", "error")
+            return redirect(url_for("documents.upload_document"))
+
+        filename = secure_filename(uploaded_file.filename)
+
+        if not filename or not allowed_file(filename):
+            flash("Only PDF, PNG and JPG files are allowed.", "error")
+            return redirect(url_for("documents.upload_document"))
+
+        file_data = uploaded_file.read()
+
+        if not file_data or len(file_data) > MAX_FILE_SIZE:
+            flash("File is empty or exceeds 10 MB.", "error")
+            return redirect(url_for("documents.upload_document"))
+
+        expected_types = {
+            "pdf": "application/pdf",
+            "png": "image/png",
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg"
+        }
+
+        extension = filename.rsplit(".", 1)[1].lower()
+        content_type = uploaded_file.mimetype
+
+        if content_type != expected_types[extension]:
+            flash("File type does not match its extension.", "error")
+            return redirect(url_for("documents.upload_document"))
+
+        storage_path = (
+            f"{current_user.id}/{uuid.uuid4().hex}_{filename}"
+        )
+
+        uploaded_to_storage = False
+
+        try:
+            upload_file(storage_path, file_data, content_type)
+            uploaded_to_storage = True
+
+            document = Document(
+                owner_id=current_user.id,
+                original_filename=filename,
+                storage_path=storage_path,
+                content_type=content_type,
+                file_size=len(file_data)
+            )
+
+            db.session.add(document)
+            db.session.flush()
+
+            audit = AuditLog(
+                actor_id=current_user.id,
+                document_id=document.id,
+                action="UPLOAD",
+                details=f"Uploaded {filename}"
+            )
+
+            db.session.add(audit)
+            db.session.commit()
+
+            flash("Document uploaded successfully!", "success")
+
+            return redirect(url_for("documents.my_documents"))
+
+        except Exception as error:
+            db.session.rollback()
+
+            if uploaded_to_storage:
+                try:
+                    delete_file(storage_path)
+                except Exception as cleanup_error:
+                    print("STORAGE CLEANUP ERROR:", cleanup_error)
+
+            print("UPLOAD ERROR:", error)
+
+            flash("Document upload failed.", "error")
+
+    return render_template("upload.html")
+
+
+# -------------------------------------------------
+# SHARE DOCUMENT
+# -------------------------------------------------
+
+@documents.route(
+    "/documents/<int:document_id>/share",
+    methods=["POST"]
+)
+@login_required
+def share_document(document_id):
+
+    document = Document.query.filter_by(
+        id=document_id,
+        owner_id=current_user.id
+    ).first_or_404()
+
+    email = request.form.get("email", "").strip().lower()
+    permission_type = request.form.get("permission", "")
+
+    if not email:
+        flash("Recipient email is required.", "error")
+        return redirect(url_for("documents.my_documents"))
+
+    if permission_type not in ("view", "download"):
+        abort(400)
+
+    recipient = User.query.filter_by(email=email).first()
+
+    if not recipient:
+        flash("Recipient account not found.", "error")
+        return redirect(url_for("documents.my_documents"))
+
+    if recipient.id == current_user.id:
+        flash("You cannot share a document with yourself.", "error")
+        return redirect(url_for("documents.my_documents"))
+
+    existing = DocumentPermission.query.filter_by(
+        document_id=document.id,
+        shared_with_id=recipient.id,
+        revoked=False
+    ).first()
+
+    if existing:
+        existing.permission = permission_type
+
+    else:
+        permission = DocumentPermission(
+            document_id=document.id,
+            shared_with_id=recipient.id,
+            permission=permission_type,
+            revoked=False
+        )
+
+        db.session.add(permission)
+
+    db.session.add(AuditLog(
+        actor_id=current_user.id,
+        document_id=document.id,
+        action="SHARE",
+        details=f"Shared with {email}: {permission_type}"
+    ))
+
+    db.session.commit()
+
+    flash("Document shared successfully.", "success")
+
+    return redirect(url_for("documents.my_documents"))
+
+
+# -------------------------------------------------
+# VIEW SHARED DOCUMENTS
+# -------------------------------------------------
+
+@documents.route("/shared")
+@login_required
+def shared_documents():
+
+    permissions = DocumentPermission.query.filter_by(
+        shared_with_id=current_user.id,
+        revoked=False
+    ).all()
+
+    return render_template(
+        "shared_documents.html",
+        permissions=permissions
+    )
+
+
+# -------------------------------------------------
+# VIEW DOCUMENT
+# -------------------------------------------------
+
+@documents.route("/documents/<int:document_id>/access")
+@login_required
+def access_document(document_id):
+
+    document = Document.query.get_or_404(document_id)
+
+    is_owner = document.owner_id == current_user.id
+
+    if not is_owner:
+
+        permission = DocumentPermission.query.filter_by(
+            document_id=document.id,
+            shared_with_id=current_user.id,
+            revoked=False
+        ).first()
+
+        if not permission:
+            abort(403)
+
+    try:
+
+        file_data = download_file(document.storage_path)
+
+        db.session.add(AuditLog(
+            actor_id=current_user.id,
+            document_id=document.id,
+            action="VIEW",
+            details="Document viewed"
+        ))
+
+        db.session.commit()
+
+        return send_file(
+            BytesIO(file_data),
+            mimetype=document.content_type,
+            as_attachment=False,
+            download_name=document.original_filename
+        )
+
+    except Exception as error:
+
+        db.session.rollback()
+
+        print("DOCUMENT VIEW ERROR:", error)
+
+        abort(500)
+
+
+# -------------------------------------------------
+# DOWNLOAD DOCUMENT
+# -------------------------------------------------
+
+@documents.route("/documents/<int:document_id>/download")
+@login_required
+def download_document(document_id):
+
+    document = Document.query.get_or_404(document_id)
+
+    is_owner = document.owner_id == current_user.id
+
+    if not is_owner:
+
+        permission = DocumentPermission.query.filter_by(
+            document_id=document.id,
+            shared_with_id=current_user.id,
+            revoked=False,
+            permission="download"
+        ).first()
+
+        if not permission:
+            abort(403)
+
+    try:
+
+        file_data = download_file(document.storage_path)
+
+        db.session.add(AuditLog(
+            actor_id=current_user.id,
+            document_id=document.id,
+            action="DOWNLOAD",
+            details="Document downloaded"
+        ))
+
+        db.session.commit()
+
+        return send_file(
+            BytesIO(file_data),
+            mimetype=document.content_type,
+            as_attachment=True,
+            download_name=document.original_filename
+        )
+
+    except Exception as error:
+
+        db.session.rollback()
+
+        print("DOCUMENT DOWNLOAD ERROR:", error)
+
+        abort(500)
+
+
+# -------------------------------------------------
+# REVOKE ACCESS
+# -------------------------------------------------
+
+@documents.route(
+    "/documents/<int:document_id>/revoke/<int:permission_id>",
+    methods=["POST"]
+)
+@login_required
+def revoke_access(document_id, permission_id):
+
+    document = Document.query.filter_by(
+        id=document_id,
+        owner_id=current_user.id
+    ).first_or_404()
+
+    permission = DocumentPermission.query.filter_by(
+        id=permission_id,
+        document_id=document.id,
+        revoked=False
+    ).first_or_404()
+
+    permission.revoked = True
+    permission.revoked_at = datetime.now(timezone.utc)
+
+    db.session.add(AuditLog(
+        actor_id=current_user.id,
+        document_id=document.id,
+        action="REVOKE",
+        details=f"Revoked access for user {permission.shared_with_id}"
+    ))
+
+    db.session.commit()
+
+    flash("Access revoked successfully.", "success")
+
+    return redirect(url_for("documents.my_documents"))
