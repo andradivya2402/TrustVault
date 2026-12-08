@@ -22,6 +22,8 @@ from app.models.document import Document
 from app.models.audit import AuditLog
 from app.models.permission import DocumentPermission
 from app.models.user import User
+from sqlalchemy import or_
+
 
 from app.services.storage import (
     upload_file,
@@ -349,6 +351,37 @@ def download_document(document_id):
         print("DOCUMENT DOWNLOAD ERROR:", error)
 
         abort(500)
+
+# -------------------------------------------------
+# AUDIT HISTORY
+# -------------------------------------------------
+
+@documents.route("/audit")
+@login_required
+def audit_history():
+
+    owned_document_ids = db.session.query(
+        Document.id
+    ).filter_by(
+        owner_id=current_user.id
+    )
+
+    logs = AuditLog.query.filter(
+        or_(
+            AuditLog.document_id.in_(owned_document_ids),
+            (
+                (AuditLog.actor_id == current_user.id)
+                & (AuditLog.action.in_(["LOGIN", "LOGOUT"]))
+            )
+        )
+    ).order_by(
+        AuditLog.created_at.desc()
+    ).all()
+
+    return render_template(
+        "audit.html",
+        logs=logs
+    )
 
 
 # -------------------------------------------------

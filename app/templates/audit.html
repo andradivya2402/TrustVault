@@ -1,0 +1,63 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrustVault - Audit History</title>
+</head>
+<body>
+
+    <h1>TrustVault - Audit History</h1>
+
+    <p>
+        <a href="{{ url_for('home') }}">Dashboard</a> |
+        <a href="{{ url_for('documents.my_documents') }}">My Documents</a>
+    </p>
+
+    <hr>
+
+    {% if logs %}
+
+        <table border="1" cellpadding="10" cellspacing="0">
+
+            <thead>
+                <tr>
+                    <th>Actor ID</th>
+                    <th>Document ID</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                    <th>Timestamp</th>
+                    <th>Previous Hash</th>
+                    <th>Entry Hash</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for log in logs %}
+
+                    <tr>
+                        <td>{{ log.actor_id or "System" }}</td>
+                        <td>{{ log.document_id or "-" }}</td>
+                        <td>{{ log.action }}</td>
+                        <td>{{ log.details or "-" }}</td>
+                        <td>{{ log.created_at }}</td>
+                        <td>{{ log.previous_hash }}</td>
+                        <td>{{ log.entry_hash }}</td>
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    {% else %}
+
+        <p>No audit records found.</p>
+
+    {% endif %}
+
+</body>
+</html>

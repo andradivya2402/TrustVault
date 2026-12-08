@@ -13,7 +13,10 @@ class AuditLog(db.Model):
 
     __tablename__ = "audit_logs"
 
-    id = db.Column(db.BigInteger, primary_key=True)
+    id = db.Column(
+        db.BigInteger().with_variant(db.Integer, "sqlite"),
+        primary_key=True
+    )
 
     actor_id = db.Column(
         db.Integer,
@@ -85,9 +88,8 @@ def calculate_hash(
 def create_audit_hash(mapper, connection, target):
 
     # Serialize audit insertions in PostgreSQL transactions.
-    connection.execute(
-        text("SELECT pg_advisory_xact_lock(734821)")
-    )
+    if connection.dialect.name == "postgresql":
+        connection.execute(text("SELECT pg_advisory_xact_lock(734821)"))
 
     previous = connection.execute(
         text("""

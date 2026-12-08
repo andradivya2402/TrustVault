@@ -3,14 +3,23 @@ from flask import (
     Blueprint, render_template, request,
     redirect, url_for, flash
 )
-from flask_login import login_user, logout_user, login_required
+
+from flask_login import (
+    login_user, logout_user, login_required, current_user
+)
+
 from sqlalchemy import or_
 
 from app.extensions import db
 from app.models.user import User
+from app.models.audit import AuditLog
 
 auth = Blueprint("auth", __name__)
 
+
+# -------------------------------------------------
+# REGISTER
+# -------------------------------------------------
 
 @auth.route("/register", methods=["GET", "POST"])
 def register():
@@ -35,7 +44,10 @@ def register():
             return redirect(url_for("auth.register"))
 
         existing_user = User.query.filter(
-            or_(User.email == email, User.username == username)
+            or_(
+                User.email == email,
+                User.username == username
+            )
         ).first()
 
         if existing_user:
@@ -43,25 +55,38 @@ def register():
             return redirect(url_for("auth.register"))
 
         try:
-            user = User(username=username, email=email)
+
+            user = User(
+                username=username,
+                email=email
+            )
+
             user.set_password(password)
 
             db.session.add(user)
             db.session.commit()
 
-            print("USER REGISTERED:", user.email)
-            print("USER ID:", user.id)
+            flash(
+                "Account created successfully! Please log in.",
+                "success"
+            )
 
-            flash("Account created successfully! Please log in.", "success")
             return redirect(url_for("auth.login"))
 
         except Exception as error:
+
             db.session.rollback()
+
             print("REGISTRATION ERROR:", error)
+
             flash("Registration failed. Please try again.", "error")
 
     return render_template("register.html")
 
+
+# -------------------------------------------------
+# LOGIN
+# -------------------------------------------------
 
 @auth.route("/login", methods=["GET", "POST"])
 def login():
@@ -74,21 +99,69 @@ def login():
         user = User.query.filter_by(email=email).first()
 
         if user and user.check_password(password):
-            login_user(user)
 
-            flash("Login successful!", "success")
-            return redirect(url_for("home"))
+            try:
+
+                audit = AuditLog(
+                    actor_id=user.id,
+                    document_id=None,
+                    action="LOGIN",
+                    details="User logged in successfully"
+                )
+
+                db.session.add(audit)
+                db.session.commit()
+
+                login_user(user)
+
+                flash("Login successful!", "success")
+
+                return redirect(url_for("home"))
+
+            except Exception as error:
+
+                db.session.rollback()
+
+                print("LOGIN AUDIT ERROR:", error)
+
+                flash("Login failed. Please try again.", "error")
+
+                return redirect(url_for("auth.login"))
 
         flash("Invalid email or password.", "error")
 
     return render_template("login.html")
 
 
+# -------------------------------------------------
+# LOGOUT
+# -------------------------------------------------
+
 @auth.route("/logout", methods=["POST"])
 @login_required
 def logout():
 
-    logout_user()
-    flash("You have been logged out.", "success")
+    try:
+
+        db.session.add(AuditLog(
+            actor_id=current_user.id,
+            document_id=None,
+            action="LOGOUT",
+            details="User logged out successfully"
+        ))
+
+        db.session.commit()
+
+        logout_user()
+
+        flash("You have been logged out.", "success")
+
+    except Exception as error:
+
+        db.session.rollback()
+
+        print("LOGOUT AUDIT ERROR:", error)
+
+        flash("Logout failed. Please try again.", "error")
 
     return redirect(url_for("auth.login"))
