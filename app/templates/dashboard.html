@@ -1,35 +1,111 @@
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>TrustVault Dashboard</title>
-</head>
-<body>
-    <h1>Welcome to TrustVault!</h1>
+{% extends "base.html" %}
 
-    <p>Hello, {{ current_user.username }}!</p>
+{% block title %}Dashboard | TrustVault{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
 
-    <h2>Your Secure Document Workspace</h2>
+{% block content %}
 
-    <p>
-        <a href="{{ url_for('documents.my_documents') }}">
-            My Documents
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">OVERVIEW</div>
+        <h1>Welcome back, {{ current_user.username }} 👋</h1>
+        <p>Manage your documents and keep your information secure.</p>
+    </div>
+
+    <a href="{{ url_for('documents.upload_document') }}"
+       class="btn btn-primary">
+        + Upload Document
+    </a>
+</div>
+
+<div class="stats-grid">
+    <div class="card stat-card">
+        <div>
+            <small>Your Documents</small>
+            <h2>{{ current_user.documents|length }}</h2>
+        </div>
+        <div class="stat-icon">▤</div>
+    </div>
+
+    <div class="card stat-card">
+        <div>
+            <small>Shared With You</small>
+            <h2>{{ current_user.shared_permissions|length if current_user.shared_permissions is defined else 0 }}</h2>
+        </div>
+        <div class="stat-icon green">⇄</div>
+    </div>
+
+    <div class="card stat-card">
+        <div>
+            <small>Security</small>
+            <h2>Active</h2>
+        </div>
+        <div class="stat-icon orange">✓</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="page-heading" style="margin-bottom:20px">
+        <div>
+            <h2 class="section-title">Your workspace</h2>
+            <p class="section-subtitle">
+                Everything you need to manage your files.
+            </p>
+        </div>
+    </div>
+
+    <div class="document-grid">
+
+        <a href="{{ url_for('documents.my_documents') }}"
+           class="document-card">
+            <div class="stat-icon">▤</div>
+            <h3>My Documents</h3>
+            <p class="document-meta">
+                Access and manage your uploaded files.
+            </p>
+            <span class="btn btn-secondary btn-small">
+                Open Documents →
+            </span>
         </a>
-    </p>
 
-    <p>
-        <a href="{{ url_for('documents.upload_document') }}">
-            Upload Document
+        <a href="{{ url_for('documents.shared_documents') }}"
+           class="document-card">
+            <div class="stat-icon green">⇄</div>
+            <h3>Shared With Me</h3>
+            <p class="document-meta">
+                View documents shared with your account.
+            </p>
+            <span class="btn btn-secondary btn-small">
+                View Shared Files →
+            </span>
         </a>
-    </p>
-    <p>
-        <a href="{{ url_for('documents.audit_history') }}">
-    Audit History
-</a>
-    </p>
 
-    <form method="POST" action="{{ url_for('auth.logout') }}">
-        <button type="submit">Logout</button>
-    </form>
-</body>
-</html>
+        <a href="{{ url_for('documents.audit_history') }}"
+           class="document-card">
+            <div class="stat-icon orange">◷</div>
+            <h3>Audit History</h3>
+            <p class="document-meta">
+                Review recorded document activity.
+            </p>
+            <span class="btn btn-secondary btn-small">
+                View Activity →
+            </span>
+        </a>
+
+        <a href="{{ url_for('documents.upload_document') }}"
+           class="document-card">
+            <div class="stat-icon">＋</div>
+            <h3>Upload a File</h3>
+            <p class="document-meta">
+                Add a new private document to your workspace.
+            </p>
+            <span class="btn btn-primary btn-small">
+                Upload Now →
+            </span>
+        </a>
+
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,76 @@
+
+{% extends "base.html" %}
+
+{% block title %}Document Preview | TrustVault{% endblock %}
+{% block breadcrumb %}Document Preview{% endblock %}
+
+{% block head %}
+<style>
+    .preview-container {
+        max-width: 1000px;
+        margin: auto;
+    }
+
+    .preview-page {
+        background: white;
+        padding: 12px;
+        margin: 20px auto;
+        border: 1px solid #eaecf0;
+        border-radius: 10px;
+        box-shadow: 0 3px 12px rgba(0,0,0,.06);
+    }
+
+    .preview-page img {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+
+    .preview-label {
+        font-size: 11px;
+        color: #667085;
+        padding: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">SECURE DOCUMENT VIEWER</div>
+        <h1>{{ document.original_filename }}</h1>
+        <p>Viewing document pages in TrustVault.</p>
+    </div>
+
+    <a href="{{ url_for('documents.shared_documents') }}"
+       class="btn btn-secondary">
+        ← Back
+    </a>
+</div>
+
+<div class="preview-container">
+
+    {% for page_number in range(page_count) %}
+
+        <div class="preview-page">
+            <div class="preview-label">
+                Page {{ page_number + 1 }} of {{ page_count }}
+            </div>
+
+            <img
+                src="{{ url_for(
+                    'documents.preview_page',
+                    document_id=document.id,
+                    page_number=page_number
+                ) }}"
+                alt="Document page {{ page_number + 1 }}"
+                loading="lazy"
+            >
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

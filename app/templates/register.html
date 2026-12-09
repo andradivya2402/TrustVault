@@ -1,43 +1,92 @@
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>TrustVault - Register</title>
-</head>
-<body>
+{% extends "base.html" %}
 
-    <h1>TrustVault</h1>
-    <h3>Create your secure account</h3>
+{% block title %}Create Account | TrustVault{% endblock %}
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+{% block auth_content %}
+
+<div class="auth-card">
+
+    <div class="eyebrow">GET STARTED</div>
+
+    <h1>Create your account</h1>
+
+    <p>
+        Set up your secure workspace and start managing
+        your documents privately.
+    </p>
 
     <form method="POST" action="{{ url_for('auth.register') }}">
 
-        <label>Username</label>
-        <input type="text" name="username" required>
+        <div class="form-group">
+            <label for="username">Username</label>
 
-        <label>Email</label>
-        <input type="email" name="email" required>
+            <input
+                type="text"
+                id="username"
+                name="username"
+                class="form-control"
+                placeholder="Enter your username"
+                autocomplete="username"
+                required
+            >
+        </div>
 
-        <label>Password</label>
-        <input type="password" name="password"
-               minlength="8" required>
+        <div class="form-group">
+            <label for="email">Email Address</label>
 
-        <label>Confirm Password</label>
-        <input type="password" name="confirm_password"
-               minlength="8" required>
+            <input
+                type="email"
+                id="email"
+                name="email"
+                class="form-control"
+                placeholder="you@example.com"
+                autocomplete="email"
+                required
+            >
+        </div>
 
-        <button type="submit">Create Account</button>
+        <div class="form-group">
+            <label for="password">Password</label>
+
+            <input
+                type="password"
+                id="password"
+                name="password"
+                class="form-control"
+                placeholder="Minimum 8 characters"
+                minlength="8"
+                autocomplete="new-password"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="confirm_password">Confirm Password</label>
+
+            <input
+                type="password"
+                id="confirm_password"
+                name="confirm_password"
+                class="form-control"
+                placeholder="Enter password again"
+                minlength="8"
+                autocomplete="new-password"
+                required
+            >
+        </div>
+
+        <button type="submit" class="btn btn-primary auth-submit">
+            Create Account →
+        </button>
 
     </form>
 
-    <p>Already have an account?
-        <a href="{{ url_for('auth.login') }}">Login</a>
-    </p>
+    <div class="auth-switch">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </div>
 
-</body>
-</html>
+</div>
+
+{% endblock %}

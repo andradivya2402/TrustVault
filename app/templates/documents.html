@@ -1,283 +1,269 @@
 
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TrustVault - My Documents</title>
+{% block title %}My Documents | TrustVault{% endblock %}
+{% block breadcrumb %}My Documents{% endblock %}
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 30px;
-            background-color: #f5f7fb;
-            color: #222;
-        }
+{% block content %}
 
-        h1 {
-            color: #243b64;
-        }
-
-        a {
-            color: #2457a6;
-            text-decoration: none;
-        }
-
-        a:hover {
-            text-decoration: underline;
-        }
-
-        .navigation {
-            margin: 20px 0;
-        }
-
-        .document-card {
-            background: white;
-            padding: 20px;
-            margin: 20px 0;
-            border-radius: 8px;
-            border: 1px solid #ddd;
-        }
-
-        .document-card h3 {
-            color: #243b64;
-        }
-
-        input, select, button {
-            padding: 9px;
-            margin: 5px 3px 5px 0;
-        }
-
-        button {
-            cursor: pointer;
-            border: none;
-            border-radius: 4px;
-            background-color: #2457a6;
-            color: white;
-        }
-
-        .revoke-button {
-            background-color: #c0392b;
-        }
-
-        .success {
-            color: green;
-        }
-
-        .error {
-            color: red;
-        }
-
-        .permission-item {
-            border-top: 1px solid #eee;
-            padding: 10px 0;
-        }
-    </style>
-</head>
-
-<body>
-
-    <h1>TrustVault - My Documents</h1>
-
-    <!-- FLASH MESSAGES -->
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-
-        {% for category, message in messages %}
-
-            <p class="{{ category }}">
-                {{ message }}
-            </p>
-
-        {% endfor %}
-
-    {% endwith %}
-
-
-    <!-- NAVIGATION -->
-
-    <div class="navigation">
-
-        <a href="{{ url_for('documents.upload_document') }}">
-            Upload New Document
-        </a>
-
-        |
-
-        <a href="{{ url_for('documents.shared_documents') }}">
-            Shared With Me
-        </a>
-
-        |
-
-        <a href="{{ url_for('home') }}">
-            Dashboard
-        </a>
-        |
-
-        <a href="{{ url_for('documents.audit_history') }}">
-            Audit History
-        </a>
-
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">DOCUMENT MANAGEMENT</div>
+        <h1>My Documents</h1>
+        <p>Manage your private files and control who can access them.</p>
     </div>
 
+    <a href="{{ url_for('documents.upload_document') }}"
+       class="btn btn-primary">
+        + Upload Document
+    </a>
+</div>
 
-    <!-- MY DOCUMENTS -->
+<!-- DOCUMENT SUMMARY -->
+<div class="stats-grid">
 
-    {% if documents %}
+    <div class="card stat-card">
+        <div>
+            <small>Total Documents</small>
+            <h2>{{ documents|length }}</h2>
+        </div>
+        <div class="stat-icon">▤</div>
+    </div>
 
-        {% for document in documents %}
+    <div class="card stat-card">
+        <div>
+            <small>Shared Documents</small>
+            <h2>
+                {% set shared_count = namespace(value=0) %}
+                {% for document in documents %}
+                    {% if document.permissions|selectattr('revoked', 'equalto', false)|list|length > 0 %}
+                        {% set shared_count.value = shared_count.value + 1 %}
+                    {% endif %}
+                {% endfor %}
+                {{ shared_count.value }}
+            </h2>
+        </div>
+        <div class="stat-icon green">⇄</div>
+    </div>
 
-            <div class="document-card">
+    <div class="card stat-card">
+        <div>
+            <small>Storage Limit</small>
+            <h2>10 MB</h2>
+        </div>
+        <div class="stat-icon orange">◈</div>
+    </div>
 
-                <h3>{{ document.original_filename }}</h3>
+</div>
 
-                <p>
-                    <strong>File Size:</strong>
-                    {{ document.file_size }} bytes
-                </p>
+<!-- DOCUMENT LIST -->
+<div class="page-heading">
+    <div>
+        <h2 class="section-title">Your Files</h2>
+        <p class="section-subtitle">
+            Documents uploaded to your secure workspace.
+        </p>
+    </div>
+</div>
 
-                <p>
-                    <strong>Document ID:</strong>
-                    {{ document.id }}
-                </p>
+{% if documents %}
 
+<div class="document-grid">
 
-                <!-- VIEW AND DOWNLOAD -->
+    {% for document in documents %}
 
-                <p>
+    <div class="document-card">
 
-                    <a href="{{ url_for(
-                        'documents.access_document',
-                        document_id=document.id
-                    ) }}">
-                        View Document
-                    </a>
+        <!-- FILE HEADER -->
+        <div class="document-top">
 
-                    |
+            <div class="file-icon">
+                {% if document.content_type == 'application/pdf' %}
+                    PDF
+                {% else %}
+                    IMG
+                {% endif %}
+            </div>
 
-                    <a href="{{ url_for(
-                        'documents.download_document',
-                        document_id=document.id
-                    ) }}">
-                        Download Document
-                    </a>
+            <span class="badge badge-green">Owner</span>
 
-                </p>
+        </div>
 
+        <h3>{{ document.original_filename }}</h3>
 
-                <!-- SHARE DOCUMENT -->
+        <div class="document-meta">
+            File size: {{ "%.2f"|format(document.file_size / 1024) }} KB
+            <br>
+            Document ID: {{ document.id }}
+            <br>
+            {% if document.created_at %}
+                Uploaded: {{ document.created_at.strftime('%d %b %Y') }}
+            {% endif %}
+        </div>
 
-                <h4>Share Document</h4>
+        <!-- VIEW AND DOWNLOAD -->
+        <div class="document-actions">
 
-                <form
-                    method="POST"
-                    action="{{ url_for(
-                        'documents.share_document',
-                        document_id=document.id
-                    ) }}"
-                >
+            <a class="btn btn-secondary btn-small"
+               href="{{ url_for(
+                   'documents.access_document',
+                   document_id=document.id
+               ) }}">
+                View Document
+            </a>
+
+            <a class="btn btn-primary btn-small"
+               href="{{ url_for(
+                   'documents.download_document',
+                   document_id=document.id
+               ) }}">
+                Download
+            </a>
+
+        </div>
+
+        <!-- SHARE DOCUMENT -->
+        <div class="permission-box">
+
+            <h4>Share this document</h4>
+
+            <form
+                method="POST"
+                action="{{ url_for(
+                    'documents.share_document',
+                    document_id=document.id
+                ) }}"
+            >
+
+                <div class="form-group">
+                    <label for="email-{{ document.id }}">
+                        Recipient Email
+                    </label>
 
                     <input
                         type="email"
+                        id="email-{{ document.id }}"
                         name="email"
-                        placeholder="Recipient email"
+                        class="form-control"
+                        placeholder="Enter registered email"
                         required
                     >
+                </div>
 
-                    <select name="permission" required>
+                <div class="form-group">
+                    <label for="permission-{{ document.id }}">
+                        Access Permission
+                    </label>
 
-                        <option value="view">
-                            View only
-                        </option>
-
-                        <option value="download">
-                            Allow download
-                        </option>
-
+                    <select
+                        id="permission-{{ document.id }}"
+                        name="permission"
+                        class="form-control"
+                        required
+                    >
+                        <option value="view">View only</option>
+                        <option value="download">View and Download</option>
                     </select>
+                </div>
 
-                    <button type="submit">
-                        Share
-                    </button>
+                <button type="submit" class="btn btn-primary">
+                    Share Document →
+                </button>
 
-                </form>
+            </form>
 
+        </div>
 
-                <!-- CURRENT PERMISSIONS -->
+        <!-- CURRENT PERMISSIONS -->
+        <div class="permission-box">
 
-                <h4>Current Permissions</h4>
+            <h4>Current Permissions</h4>
 
-                {% set active_permissions = namespace(count=0) %}
+            {% set active_permissions = namespace(count=0) %}
 
-                {% for item in document.permissions %}
+            {% for item in document.permissions %}
 
-                    {% if not item.revoked %}
+                {% if not item.revoked %}
 
-                        {% set active_permissions.count =
-                            active_permissions.count + 1 %}
+                    {% set active_permissions.count =
+                        active_permissions.count + 1 %}
 
-                        <div class="permission-item">
+                    <div class="permission-item">
 
-                            <p>
-                                <strong>Shared with User ID:</strong>
-                                {{ item.shared_with_id }}
-                            </p>
+                        <div>
+                            <strong>User ID: {{ item.shared_with_id }}</strong>
 
-                            <p>
-                                <strong>Permission:</strong>
-                                {{ item.permission }}
-                            </p>
-
-                            <form
-                                method="POST"
-                                action="{{ url_for(
-                                    'documents.revoke_access',
-                                    document_id=document.id,
-                                    permission_id=item.id
-                                ) }}"
-                            >
-
-                                <button
-                                    type="submit"
-                                    class="revoke-button"
-                                    onclick="return confirm(
-                                        'Are you sure you want to revoke access?'
-                                    )"
-                                >
-                                    Revoke Access
-                                </button>
-
-                            </form>
-
+                            <div class="document-meta">
+                                Access:
+                                {% if item.permission == 'view' %}
+                                    <span class="badge badge-blue">View only</span>
+                                {% else %}
+                                    <span class="badge badge-green">Download</span>
+                                {% endif %}
+                            </div>
                         </div>
 
-                    {% endif %}
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'documents.revoke_access',
+                                document_id=document.id,
+                                permission_id=item.id
+                            ) }}"
+                            onsubmit="return confirm(
+                                'Are you sure you want to revoke access?'
+                            );"
+                        >
 
-                {% endfor %}
+                            <button type="submit"
+                                    class="btn btn-danger btn-small">
+                                Revoke
+                            </button>
 
-                {% if active_permissions.count == 0 %}
+                        </form>
 
-                    <p>
-                        This document has not been shared with anyone.
-                    </p>
+                    </div>
 
                 {% endif %}
 
-            </div>
+            {% endfor %}
 
-        {% endfor %}
+            {% if active_permissions.count == 0 %}
 
-    {% else %}
+                <p class="document-meta">
+                    🔒 This document is private. It has not been shared.
+                </p>
 
-        <p>No documents uploaded yet.</p>
+            {% endif %}
 
-        <a href="{{ url_for('documents.upload_document') }}">
-            Upload your first document
-        </a>
+        </div>
 
-    {% endif %}
+    </div>
 
-</body>
-</html>
+    {% endfor %}
+
+</div>
+
+{% else %}
+
+<div class="empty-state">
+
+    <div class="empty-icon">▤</div>
+
+    <h3>No documents yet</h3>
+
+    <p>
+        Your workspace is ready. Upload your first document
+        to get started.
+    </p>
+
+    <a href="{{ url_for('documents.upload_document') }}"
+       class="btn btn-primary">
+        + Upload Your First Document
+    </a>
+
+</div>
+
+{% endif %}
+
+{% endblock %}

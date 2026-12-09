@@ -1,56 +1,168 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>Shared Documents - TrustVault</title>
-</head>
-<body>
+{% extends "base.html" %}
 
-    <h1>Documents Shared With Me</h1>
+{% block title %}Shared With Me | TrustVault{% endblock %}
+{% block breadcrumb %}Shared With Me{% endblock %}
 
-    <hr>
+{% block content %}
 
-    {% if permissions %}
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">COLLABORATION</div>
+        <h1>Shared With Me</h1>
+        <p>Access documents that other users have shared with you.</p>
+    </div>
 
-        {% for item in permissions %}
+    <a href="{{ url_for('documents.my_documents') }}"
+       class="btn btn-secondary">
+        ← My Documents
+    </a>
+</div>
 
-            <h3>{{ item.document.original_filename }}</h3>
+<!-- SUMMARY -->
+<div class="stats-grid">
 
-            <p>Permission: {{ item.permission }}</p>
+    <div class="card stat-card">
+        <div>
+            <small>Documents Shared With You</small>
+            <h2>{{ permissions|length }}</h2>
+        </div>
+        <div class="stat-icon green">⇄</div>
+    </div>
 
-            <a href="{{ url_for(
-                'documents.access_document',
-                document_id=item.document.id
-            ) }}">
-                View Document
-            </a>
+    <div class="card stat-card">
+        <div>
+            <small>View Only</small>
+            <h2>
+                {{ permissions|selectattr('permission', 'equalto', 'view')|list|length }}
+            </h2>
+        </div>
+        <div class="stat-icon">◉</div>
+    </div>
 
-            {% if item.permission == "download" %}
+    <div class="card stat-card">
+        <div>
+            <small>Download Allowed</small>
+            <h2>
+                {{ permissions|selectattr('permission', 'equalto', 'download')|list|length }}
+            </h2>
+        </div>
+        <div class="stat-icon orange">↓</div>
+    </div>
 
-                |
+</div>
 
-                <a href="{{ url_for(
-                    'documents.download_document',
-                    document_id=item.document.id
-                ) }}">
-                    Download Document
-                </a>
+<!-- DOCUMENT LIST -->
+<div class="page-heading">
+    <div>
+        <h2 class="section-title">Available Documents</h2>
+        <p class="section-subtitle">
+            Your access depends on the permission granted by the owner.
+        </p>
+    </div>
+</div>
 
+{% if permissions %}
+
+<div class="document-grid">
+
+    {% for item in permissions %}
+
+    <div class="document-card">
+
+        <div class="document-top">
+
+            <div class="file-icon">
+                {% if item.document.content_type == 'application/pdf' %}
+                    PDF
+                {% else %}
+                    IMG
+                {% endif %}
+            </div>
+
+            {% if item.permission == 'view' %}
+                <span class="badge badge-blue">View Only</span>
+            {% else %}
+                <span class="badge badge-green">Download Allowed</span>
             {% endif %}
 
-            <hr>
+        </div>
 
-        {% endfor %}
+        <h3>{{ item.document.original_filename }}</h3>
 
-    {% else %}
+        <div class="document-meta">
+            Document ID: {{ item.document.id }}
+            <br>
+            File size:
+            {{ "%.2f"|format(item.document.file_size / 1024) }} KB
+        </div>
 
-        <p>No documents have been shared with you.</p>
+        <div class="permission-box">
 
-    {% endif %}
+            <h4>Access Details</h4>
 
-    <a href="{{ url_for('home') }}">Dashboard</a>
+            <p class="document-meta">
+                Shared with you with
+                <strong>
+                    {% if item.permission == 'view' %}
+                        view-only access.
+                    {% else %}
+                        download permission.
+                    {% endif %}
+                </strong>
+            </p>
 
-</body>
-</html>
+            <div class="document-actions">
 
+                <a class="btn btn-secondary btn-small"
+                   href="{{ url_for(
+                       'documents.access_document',
+                       document_id=item.document.id
+                   ) }}">
+                    View Document
+                </a>
+
+                {% if item.permission == "download" %}
+
+                    <a class="btn btn-primary btn-small"
+                       href="{{ url_for(
+                           'documents.download_document',
+                           document_id=item.document.id
+                       ) }}">
+                        Download
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% else %}
+
+<div class="empty-state">
+
+    <div class="empty-icon">⇄</div>
+
+    <h3>No shared documents yet</h3>
+
+    <p>
+        Documents shared with your account will appear here.
+    </p>
+
+    <a href="{{ url_for('home') }}"
+       class="btn btn-primary">
+        Go to Dashboard
+    </a>
+
+</div>
+
+{% endif %}
+
+{% endblock %}

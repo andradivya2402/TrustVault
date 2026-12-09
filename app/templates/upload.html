@@ -1,41 +1,145 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>TrustVault - Upload</title>
-</head>
-<body>
-    <h1>TrustVault</h1>
-    <h2>Upload Your Document</h2>
+{% extends "base.html" %}
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
+{% block title %}Upload Document | TrustVault{% endblock %}
+{% block breadcrumb %}Upload Document{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <div class="eyebrow">SECURE FILE MANAGEMENT</div>
+        <h1>Upload Document</h1>
+        <p>Add a new document to your private workspace.</p>
+    </div>
+
+    <a href="{{ url_for('documents.my_documents') }}"
+       class="btn btn-secondary">
+        ← My Documents
+    </a>
+</div>
+
+<div class="card form-card upload-card">
+
+    <div class="upload-intro">
+        <div class="upload-icon">↑</div>
+        <h2 class="section-title">Upload your file</h2>
+        <p class="section-subtitle">
+            Select a document from your computer to securely upload it.
+        </p>
+    </div>
 
     <form method="POST"
           action="{{ url_for('documents.upload_document') }}"
           enctype="multipart/form-data">
 
-        <label>Select document:</label>
-        <input type="file"
-               name="document"
-               accept=".pdf,.png,.jpg,.jpeg"
-               required>
+        <div class="upload-dropzone" id="uploadDropzone">
 
-        <button type="submit">Upload Document</button>
+            <div class="upload-file-icon">▤</div>
+
+            <h3>Choose a document</h3>
+
+            <p>
+                Drag and drop your file here or browse your computer.
+            </p>
+
+            <label for="document" class="btn btn-secondary browse-button">
+                Browse Files
+            </label>
+
+            <input
+                type="file"
+                id="document"
+                name="document"
+                accept=".pdf,.png,.jpg,.jpeg"
+                required
+                hidden
+            >
+
+            <div id="selectedFile" class="selected-file">
+                No file selected
+            </div>
+
+        </div>
+
+        <div class="upload-guidelines">
+
+            <div>
+                <span class="guideline-icon">✓</span>
+                PDF, PNG and JPG files supported
+            </div>
+
+            <div>
+                <span class="guideline-icon">✓</span>
+                Maximum file size: 10 MB
+            </div>
+
+            <div>
+                <span class="guideline-icon">✓</span>
+                Documents remain private by default
+            </div>
+
+        </div>
+
+        <button type="submit" class="btn btn-primary upload-submit">
+            Upload Securely →
+        </button>
+
     </form>
 
-    <p>
-        <a href="{{ url_for('documents.my_documents') }}">
-            My Documents
-        </a>
-    </p>
+</div>
 
-    <p>
-        <a href="{{ url_for('home') }}">Dashboard</a>
-    </p>
-</body>
-</html>
+<div class="upload-security-note">
+    <span>🔒</span>
+    <div>
+        <strong>Your privacy matters</strong>
+        <p>
+            Uploaded documents are stored in private storage.
+            Only you can access them until you explicitly share them.
+        </p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const input = document.getElementById("document");
+    const dropzone = document.getElementById("uploadDropzone");
+    const selectedFile = document.getElementById("selectedFile");
+
+    function showFile(file) {
+        if (!file) return;
+
+        selectedFile.textContent =
+            file.name + " (" + (file.size / 1024).toFixed(2) + " KB)";
+    }
+
+    input.addEventListener("change", function () {
+        showFile(input.files[0]);
+    });
+
+    dropzone.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        dropzone.classList.add("dragging");
+    });
+
+    dropzone.addEventListener("dragleave", function () {
+        dropzone.classList.remove("dragging");
+    });
+
+    dropzone.addEventListener("drop", function (event) {
+        event.preventDefault();
+        dropzone.classList.remove("dragging");
+
+        if (event.dataTransfer.files.length) {
+            input.files = event.dataTransfer.files;
+            showFile(input.files[0]);
+        }
+    });
+
+});
+</script>
+{% endblock %}

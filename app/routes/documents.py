@@ -3,6 +3,8 @@ import uuid
 from io import BytesIO
 from datetime import datetime, timezone
 
+import pymupdf
+
 from flask import (
     Blueprint,
     render_template,
@@ -11,19 +13,19 @@ from flask import (
     url_for,
     flash,
     send_file,
-    abort
+    abort,
+    make_response
 )
 
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
+from sqlalchemy import or_
 
 from app.extensions import db
 from app.models.document import Document
 from app.models.audit import AuditLog
 from app.models.permission import DocumentPermission
 from app.models.user import User
-from sqlalchemy import or_
-
 
 from app.services.storage import (
     upload_file,
@@ -261,7 +263,6 @@ def access_document(document_id):
     is_owner = document.owner_id == current_user.id
 
     if not is_owner:
-
         permission = DocumentPermission.query.filter_by(
             document_id=document.id,
             shared_with_id=current_user.id,
@@ -272,31 +273,131 @@ def access_document(document_id):
             abort(403)
 
     try:
-
         file_data = download_file(document.storage_path)
 
+        # PDF files use the page-image viewer.
+        if document.content_type == "application/pdf":
+
+            pdf = pymupdf.open(
+                stream=file_data,
+                filetype="pdf"
+            )
+
+            page_count = pdf.page_count
+            pdf.close()
+
+            db.session.add(AuditLog(
+                actor_id=current_user.id,
+                document_id=document.id,
+                action="VIEW",
+                details="Opened PDF preview"
+            ))
+
+            db.session.commit()
+
+            response = render_template(
+                "preview.html",
+                document=document,
+                page_count=page_count
+            )
+
+            result = make_response(response)
+            result.headers["Cache-Control"] = "no-store, private"
+
+            return result
+
+        # Non-PDF image files are displayed inline.
         db.session.add(AuditLog(
             actor_id=current_user.id,
             document_id=document.id,
             action="VIEW",
-            details="Document viewed"
+            details="Viewed image document"
         ))
 
         db.session.commit()
 
-        return send_file(
+        result = send_file(
             BytesIO(file_data),
             mimetype=document.content_type,
-            as_attachment=False,
-            download_name=document.original_filename
+            as_attachment=False
         )
 
+        result.headers["Cache-Control"] = "no-store, private"
+
+        return result
+
     except Exception as error:
-
         db.session.rollback()
-
         print("DOCUMENT VIEW ERROR:", error)
+        abort(500)
 
+
+# -------------------------------------------------
+# PROTECTED PDF PAGE PREVIEW
+# -------------------------------------------------
+
+@documents.route(
+    "/documents/<int:document_id>/preview/<int:page_number>"
+)
+@login_required
+def preview_page(document_id, page_number):
+
+    document = Document.query.get_or_404(document_id)
+
+    # Check ownership or active sharing permission
+    # on every individual page request.
+    is_owner = document.owner_id == current_user.id
+
+    if not is_owner:
+        permission = DocumentPermission.query.filter_by(
+            document_id=document.id,
+            shared_with_id=current_user.id,
+            revoked=False
+        ).first()
+
+        if not permission:
+            abort(403)
+
+    if document.content_type != "application/pdf":
+        abort(404)
+
+    try:
+        file_data = download_file(document.storage_path)
+
+        pdf = pymupdf.open(
+            stream=file_data,
+            filetype="pdf"
+        )
+
+        if page_number < 0 or page_number >= pdf.page_count:
+            pdf.close()
+            abort(404)
+
+        page = pdf.load_page(page_number)
+
+        # Render PDF page as a PNG image.
+        pixmap = page.get_pixmap(
+            matrix=pymupdf.Matrix(1.5, 1.5),
+            alpha=False
+        )
+
+        image_data = pixmap.tobytes("png")
+        pdf.close()
+
+        response = send_file(
+            BytesIO(image_data),
+            mimetype="image/png",
+            as_attachment=False
+        )
+
+        response.headers["Cache-Control"] = "no-store, private"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+
+        return response
+
+    except Exception as error:
+        db.session.rollback()
+        print("PDF PREVIEW ERROR:", error)
         abort(500)
 
 
@@ -325,7 +426,6 @@ def download_document(document_id):
             abort(403)
 
     try:
-
         file_data = download_file(document.storage_path)
 
         db.session.add(AuditLog(
@@ -345,12 +445,10 @@ def download_document(document_id):
         )
 
     except Exception as error:
-
         db.session.rollback()
-
         print("DOCUMENT DOWNLOAD ERROR:", error)
-
         abort(500)
+
 
 # -------------------------------------------------
 # AUDIT HISTORY
