@@ -6,106 +6,190 @@
 
 {% block content %}
 
-<div class="page-heading">
-    <div>
-        <div class="eyebrow">OVERVIEW</div>
-        <h1>Welcome back, {{ current_user.username }} 👋</h1>
-        <p>Manage your documents and keep your information secure.</p>
+<!-- WELCOME SECTION -->
+<section class="dashboard-hero">
+    <div class="hero-content">
+        <div class="hero-eyebrow">YOUR PRIVATE WORKSPACE</div>
+
+        <h1>Welcome back, {{ current_user.username }}.</h1>
+
+        <p>
+            Your documents, your permissions, your control.
+            Everything important in one secure place.
+        </p>
+
+        <div class="hero-actions">
+            <a href="{{ url_for('documents.upload_document') }}"
+               class="btn hero-button">
+                <span>＋</span> Upload a document
+            </a>
+
+            <a href="{{ url_for('documents.my_documents') }}"
+               class="hero-secondary">
+                Explore documents →
+            </a>
+        </div>
     </div>
+
+    <div class="hero-decoration">
+        <div class="hero-orbit orbit-one"></div>
+        <div class="hero-orbit orbit-two"></div>
+        <div class="hero-shield">✧</div>
+        <span class="hero-sparkle sparkle-one">✦</span>
+        <span class="hero-sparkle sparkle-two">✧</span>
+    </div>
+</section>
+
+
+<!-- STATISTICS -->
+<div class="dashboard-section-heading">
+    <div>
+        <div class="eyebrow">AT A GLANCE</div>
+        <h2>Your workspace overview</h2>
+    </div>
+    <span class="dashboard-live">
+        <span></span> Workspace active
+    </span>
+</div>
+
+<div class="dashboard-stats">
+
+    <div class="dashboard-stat">
+        <div class="dashboard-stat-top">
+            <span>My documents</span>
+            <div class="dashboard-stat-icon plum-icon">▤</div>
+        </div>
+        <h2>{{ current_user.documents|length }}</h2>
+        <p>Documents you own</p>
+    </div>
+
+    <div class="dashboard-stat">
+        <div class="dashboard-stat-top">
+            <span>Shared with me</span>
+            <div class="dashboard-stat-icon rose-icon">⇄</div>
+        </div>
+        <h2>{{ current_user.shared_permissions|length if current_user.shared_permissions is defined else 0 }}</h2>
+        <p>Available shared permissions</p>
+    </div>
+
+    <div class="dashboard-stat">
+        <div class="dashboard-stat-top">
+            <span>Account security</span>
+            <div class="dashboard-stat-icon green-icon">✓</div>
+        </div>
+        <h2 class="active-status">Active</h2>
+        <p>Your account is signed in</p>
+    </div>
+
+</div>
+
+
+<!-- QUICK ACCESS -->
+<div class="dashboard-section-heading">
+    <div>
+        <div class="eyebrow">QUICK ACCESS</div>
+        <h2>Everything in one place</h2>
+        <p>Choose where you want to go next.</p>
+    </div>
+</div>
+
+<div class="dashboard-actions-grid">
+
+    <a href="{{ url_for('documents.my_documents') }}"
+       class="dashboard-action-card">
+
+        <div class="action-card-top">
+            <div class="action-icon plum-icon">▤</div>
+            <span class="action-arrow">↗</span>
+        </div>
+
+        <h3>My Documents</h3>
+
+        <p>
+            Browse and manage the documents
+            you have uploaded.
+        </p>
+
+        <span class="action-link">View your files →</span>
+    </a>
+
+
+    <a href="{{ url_for('documents.shared_documents') }}"
+       class="dashboard-action-card">
+
+        <div class="action-card-top">
+            <div class="action-icon rose-icon">⇄</div>
+            <span class="action-arrow">↗</span>
+        </div>
+
+        <h3>Shared With Me</h3>
+
+        <p>
+            Access documents shared with you
+            by other users.
+        </p>
+
+        <span class="action-link">View shared files →</span>
+    </a>
+
 
     <a href="{{ url_for('documents.upload_document') }}"
-       class="btn btn-primary">
-        + Upload Document
+       class="dashboard-action-card">
+
+        <div class="action-card-top">
+            <div class="action-icon gold-icon">＋</div>
+            <span class="action-arrow">↗</span>
+        </div>
+
+        <h3>Upload Documents</h3>
+
+        <p>
+            Add new files to your private
+            document workspace.
+        </p>
+
+        <span class="action-link">Upload a file →</span>
     </a>
+
+
+    <a href="{{ url_for('documents.audit_history') }}"
+       class="dashboard-action-card">
+
+        <div class="action-card-top">
+            <div class="action-icon green-icon">◷</div>
+            <span class="action-arrow">↗</span>
+        </div>
+
+        <h3>Audit History</h3>
+
+        <p>
+            Review recorded document activity
+            and security events.
+        </p>
+
+        <span class="action-link">View activity →</span>
+    </a>
+
 </div>
 
-<div class="stats-grid">
-    <div class="card stat-card">
-        <div>
-            <small>Your Documents</small>
-            <h2>{{ current_user.documents|length }}</h2>
-        </div>
-        <div class="stat-icon">▤</div>
+
+<!-- SECURITY INFORMATION -->
+<section class="dashboard-security">
+    <div class="security-visual">✧</div>
+
+    <div class="security-message">
+        <span>YOUR SECURITY MATTERS</span>
+        <h3>Your workspace is designed for controlled access.</h3>
+        <p>
+            Documents are private by default. Sharing permissions
+            control who can access your files.
+        </p>
     </div>
 
-    <div class="card stat-card">
-        <div>
-            <small>Shared With You</small>
-            <h2>{{ current_user.shared_permissions|length if current_user.shared_permissions is defined else 0 }}</h2>
-        </div>
-        <div class="stat-icon green">⇄</div>
-    </div>
-
-    <div class="card stat-card">
-        <div>
-            <small>Security</small>
-            <h2>Active</h2>
-        </div>
-        <div class="stat-icon orange">✓</div>
-    </div>
-</div>
-
-<div class="card">
-    <div class="page-heading" style="margin-bottom:20px">
-        <div>
-            <h2 class="section-title">Your workspace</h2>
-            <p class="section-subtitle">
-                Everything you need to manage your files.
-            </p>
-        </div>
-    </div>
-
-    <div class="document-grid">
-
-        <a href="{{ url_for('documents.my_documents') }}"
-           class="document-card">
-            <div class="stat-icon">▤</div>
-            <h3>My Documents</h3>
-            <p class="document-meta">
-                Access and manage your uploaded files.
-            </p>
-            <span class="btn btn-secondary btn-small">
-                Open Documents →
-            </span>
-        </a>
-
-        <a href="{{ url_for('documents.shared_documents') }}"
-           class="document-card">
-            <div class="stat-icon green">⇄</div>
-            <h3>Shared With Me</h3>
-            <p class="document-meta">
-                View documents shared with your account.
-            </p>
-            <span class="btn btn-secondary btn-small">
-                View Shared Files →
-            </span>
-        </a>
-
-        <a href="{{ url_for('documents.audit_history') }}"
-           class="document-card">
-            <div class="stat-icon orange">◷</div>
-            <h3>Audit History</h3>
-            <p class="document-meta">
-                Review recorded document activity.
-            </p>
-            <span class="btn btn-secondary btn-small">
-                View Activity →
-            </span>
-        </a>
-
-        <a href="{{ url_for('documents.upload_document') }}"
-           class="document-card">
-            <div class="stat-icon">＋</div>
-            <h3>Upload a File</h3>
-            <p class="document-meta">
-                Add a new private document to your workspace.
-            </p>
-            <span class="btn btn-primary btn-small">
-                Upload Now →
-            </span>
-        </a>
-
-    </div>
-</div>
+    <a href="{{ url_for('documents.audit_history') }}"
+       class="security-link">
+        View audit history →
+    </a>
+</section>
 
 {% endblock %}
