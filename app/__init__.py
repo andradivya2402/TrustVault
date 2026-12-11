@@ -1,7 +1,7 @@
 
 import os
 
-from flask import Flask, render_template
+from flask import Flask, render_template, redirect, url_for
 from dotenv import load_dotenv
 from flask_login import login_required, current_user
 
@@ -52,9 +52,11 @@ def create_app(test_config=None):
 
     @app.route("/")
     def home():
-        return render_template(
-            "dashboard.html",
-            current_user=current_user
-        )
+        if current_user.is_authenticated:
+            return render_template(
+                "dashboard.html",
+                current_user=current_user
+            )
 
+        return redirect(url_for("auth.login"))
     return app
