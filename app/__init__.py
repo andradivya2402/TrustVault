@@ -5,7 +5,7 @@ from flask import Flask, render_template
 from dotenv import load_dotenv
 from flask_login import login_required, current_user
 
-from app.extensions import db, migrate, login_manager
+from app.extensions import db, migrate, login_manager,csrf
 from app.models.user import User
 from app.routes.auth import auth
 from app.routes.documents import documents
@@ -39,7 +39,7 @@ def create_app(test_config=None):
     db.init_app(app)
     migrate.init_app(app, db)
     login_manager.init_app(app)
-
+    csrf.init_app(app)
     app.register_blueprint(auth)
     app.register_blueprint(documents)
 

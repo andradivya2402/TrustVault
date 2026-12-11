@@ -154,6 +154,8 @@
                                  document_id=document.id) }}"
               class="library-share-form">
 
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
             <div class="form-group">
                 <label for="email-{{ document.id }}">Recipient email</label>
 
@@ -230,6 +232,8 @@
                                              permission_id=item.id) }}"
                           onsubmit="return confirm('Are you sure you want to revoke access?');">
 
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
                         <button type="submit"
                                 class="btn btn-danger btn-small">
                             Revoke
@@ -254,6 +258,39 @@
             </div>
 
         {% endif %}
+
+        <!-- DELETE DOCUMENT -->
+        <div class="library-divider"></div>
+
+        <div class="library-delete-section">
+
+            <div class="library-section-title">
+                <div>
+                    <h4>Delete document</h4>
+                    <p>
+                        Permanently remove this document and revoke
+                        all associated sharing permissions.
+                    </p>
+                </div>
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('documents.delete_document',
+                                     document_id=document.id) }}"
+                  onsubmit="return confirm(
+                    'Are you sure you want to permanently delete this document? All shared access will be removed.'
+                  );">
+
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <button type="submit"
+                        class="btn btn-danger btn-small">
+                    Delete document
+                </button>
+
+            </form>
+
+        </div>
 
     </article>
 

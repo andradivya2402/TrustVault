@@ -38,6 +38,11 @@
               enctype="multipart/form-data"
               id="uploadForm">
 
+            <!-- CSRF PROTECTION -->
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
             <div class="upload-dropzone" id="uploadDropzone">
 
                 <div class="upload-cloud-icon">
@@ -69,7 +74,9 @@
             </div>
 
             <!-- SELECTED FILE -->
-            <div id="selectedFileCard" class="selected-file-card" hidden>
+            <div id="selectedFileCard"
+                 class="selected-file-card"
+                 hidden>
 
                 <div class="selected-file-icon">PDF</div>
 
@@ -89,7 +96,10 @@
 
             </div>
 
-            <p id="uploadError" class="upload-error" role="alert" hidden></p>
+            <p id="uploadError"
+               class="upload-error"
+               role="alert"
+               hidden></p>
 
             <!-- GUIDELINES -->
             <div class="upload-guidelines-new">
@@ -308,8 +318,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         const submitButton = document.getElementById("uploadSubmit");
+
         submitButton.disabled = true;
         submitButton.textContent = "Uploading securely...";
+
     });
 
 });

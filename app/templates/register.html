@@ -22,6 +22,12 @@
           action="{{ url_for('auth.register') }}"
           id="registerForm">
 
+        <!-- CSRF PROTECTION -->
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <!-- USERNAME -->
         <div class="form-group">
             <label for="username">Username</label>
 
@@ -36,6 +42,7 @@
             >
         </div>
 
+        <!-- EMAIL -->
         <div class="form-group">
             <label for="email">Email address</label>
 
@@ -64,6 +71,7 @@
             </div>
 
             <div class="register-password-field">
+
                 <input
                     type="password"
                     id="password"
@@ -80,6 +88,7 @@
                         data-target="password">
                     Show
                 </button>
+
             </div>
 
             <!-- PASSWORD STRENGTH -->
@@ -109,6 +118,7 @@
             <label for="confirm_password">Confirm password</label>
 
             <div class="register-password-field">
+
                 <input
                     type="password"
                     id="confirm_password"
@@ -125,12 +135,14 @@
                         data-target="confirm_password">
                     Show
                 </button>
+
             </div>
 
             <small id="passwordMatch" class="password-match"></small>
 
         </div>
 
+        <!-- SUBMIT -->
         <button type="submit"
                 class="btn btn-primary register-submit">
             Create secure account →
@@ -177,6 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const all = lower + upper + numbers + symbols;
 
         const randomIndex = function (max) {
+
             const limit = Math.floor(256 / max) * max;
             const values = new Uint8Array(1);
 
@@ -200,7 +213,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Securely shuffle the generated characters.
         for (let i = characters.length - 1; i > 0; i--) {
+
             const j = randomIndex(i + 1);
+
             [characters[i], characters[j]] =
                 [characters[j], characters[i]];
         }
@@ -212,8 +227,10 @@ document.addEventListener("DOMContentLoaded", function () {
     generateButton.addEventListener("click", function () {
 
         if (!window.crypto || !window.crypto.getRandomValues) {
+
             passwordTip.textContent =
                 "Secure password generation is unavailable in this browser.";
+
             return;
         }
 
@@ -284,34 +301,51 @@ document.addEventListener("DOMContentLoaded", function () {
         strengthText.textContent = labels[score];
 
         if (!value) {
+
             passwordTip.textContent =
                 "Use at least 8 characters with a mix of letters, numbers and symbols.";
+
         } else if (score <= 2) {
+
             passwordTip.textContent =
                 "Try a longer password with uppercase letters, numbers and symbols.";
+
         } else if (score <= 4) {
+
             passwordTip.textContent =
                 "Good progress. Add more variety or length.";
+
         } else {
+
             passwordTip.textContent =
                 "Great! This password meets the strength indicator.";
+
         }
     }
 
+    // Check password matching.
     function checkPasswordMatch() {
 
         if (!confirmPassword.value) {
+
             passwordMatch.textContent = "";
             passwordMatch.className = "password-match";
+
             return;
         }
 
         if (password.value === confirmPassword.value) {
+
             passwordMatch.textContent = "✓ Passwords match";
-            passwordMatch.className = "password-match match-success";
+            passwordMatch.className =
+                "password-match match-success";
+
         } else {
+
             passwordMatch.textContent = "Passwords do not match";
-            passwordMatch.className = "password-match match-error";
+            passwordMatch.className =
+                "password-match match-error";
+
         }
     }
 
@@ -322,13 +356,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     confirmPassword.addEventListener("input", checkPasswordMatch);
 
-    // Prevent accidental submission when passwords differ.
+    // Prevent submission when passwords differ.
     registerForm.addEventListener("submit", function (event) {
 
         if (password.value !== confirmPassword.value) {
+
             event.preventDefault();
+
             checkPasswordMatch();
             confirmPassword.focus();
+
         }
 
     });

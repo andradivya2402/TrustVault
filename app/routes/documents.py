@@ -2,7 +2,7 @@
 import uuid
 from io import BytesIO
 from datetime import datetime, timezone
-
+from zoneinfo import ZoneInfo
 import pymupdf
 
 from flask import (
@@ -458,23 +458,54 @@ def download_document(document_id):
 @login_required
 def audit_history():
 
+    # Get IDs of documents owned by the current user.
     owned_document_ids = db.session.query(
         Document.id
     ).filter_by(
         owner_id=current_user.id
     )
 
+    # Fetch audit records for owned documents and the user's
+    # own login, logout, and delete activities.
     logs = AuditLog.query.filter(
         or_(
             AuditLog.document_id.in_(owned_document_ids),
+
             (
                 (AuditLog.actor_id == current_user.id)
-                & (AuditLog.action.in_(["LOGIN", "LOGOUT"]))
+                & (
+                    AuditLog.action.in_([
+                        "LOGIN",
+                        "LOGOUT",
+                        "DELETE"
+                    ])
+                )
             )
         )
     ).order_by(
         AuditLog.created_at.desc()
     ).all()
+
+    # Convert UTC timestamps to Indian Standard Time.
+    ist = ZoneInfo("Asia/Kolkata")
+
+    for log in logs:
+
+        if log.created_at:
+
+            timestamp = log.created_at
+
+            # If timestamp has no timezone, treat it as UTC.
+            if timestamp.tzinfo is None:
+                timestamp = timestamp.replace(
+                    tzinfo=timezone.utc
+                )
+
+            # Convert timestamp to IST for display.
+            log.display_created_at = timestamp.astimezone(ist)
+
+        else:
+            log.display_created_at = None
 
     return render_template(
         "audit.html",
@@ -517,5 +548,63 @@ def revoke_access(document_id, permission_id):
     db.session.commit()
 
     flash("Access revoked successfully.", "success")
+
+    return redirect(url_for("documents.my_documents"))
+
+# -------------------------------------------------
+# DELETE DOCUMENT — OWNER ONLY
+# -------------------------------------------------
+
+@documents.route(
+    "/documents/<int:document_id>/delete",
+    methods=["POST"]
+)
+@login_required
+def delete_document(document_id):
+
+    document = Document.query.filter_by(
+        id=document_id,
+        owner_id=current_user.id
+    ).first_or_404()
+
+    # Preserve details before deleting the document.
+    filename = document.original_filename
+    storage_path = document.storage_path
+    original_document_id = document.id
+
+    try:
+        # Remove the private file first.
+        delete_file(storage_path)
+
+        # Preserve historical audit records.
+        # The database FK sets their document_id to NULL.
+        audit = AuditLog(
+            actor_id=current_user.id,
+            document_id=original_document_id,
+            action="DELETE",
+            details=(
+                f"Deleted document ID {original_document_id}: "
+                f"{filename}"
+            )
+        )
+
+        db.session.add(audit)
+
+        # Delete the document and associated permissions.
+        db.session.delete(document)
+
+        db.session.commit()
+
+        flash("Document deleted successfully.", "success")
+
+    except Exception as error:
+        db.session.rollback()
+
+        print("DOCUMENT DELETE ERROR:", error)
+
+        flash(
+            "Document deletion failed. Please try again.",
+            "error"
+        )
 
     return redirect(url_for("documents.my_documents"))

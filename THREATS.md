@@ -2,7 +2,7 @@
 
 ## 1. Introduction
 
-TrustVault is a secure document-sharing application built using Flask, PostgreSQL, Supabase Storage, HTML, CSS and JavaScript.
+TrustVault is a secure document-sharing application built using Flask, PostgreSQL, Supabase Storage, HTML, CSS, and JavaScript.
 
 It allows users to upload private documents and share them with specific users through controlled permissions.
 
@@ -32,12 +32,15 @@ A user may attempt to access another user's document by changing a document ID o
 - Perform authorization checks on the server.
 - Verify document ownership or active sharing permission.
 - Never rely only on frontend restrictions.
+- Validate access on every document request.
 
 **Testing:**
 
 Automated security tests verify that unauthorized users cannot access documents without appropriate permissions.
 
-**Status:** Automated security tests passed during development.
+**Status:** Automated and manual security tests passed.
+
+---
 
 ### Threat 2: Access After Revocation
 
@@ -54,11 +57,13 @@ A previously authorized user may continue accessing a document after the owner r
 
 **Testing:**
 
-After revocation, previously accessible document and PDF preview URLs were tested.
+After revocation, previously accessible document URLs were tested.
 
-Both requests returned HTTP 403 Forbidden.
+The server returned HTTP 403 Forbidden.
 
 **Status:** Manually verified successfully.
+
+---
 
 ### Threat 3: Unauthorized Download
 
@@ -81,11 +86,13 @@ The server returned HTTP 403 Forbidden.
 
 The PDF was successfully displayed through the protected page-image preview.
 
-**Status:** Manually verified successfully.
+**Status:** Manually and automatically verified successfully.
 
 **Limitation:**
 
-Page images can still be captured using screenshots, photography or other recording methods. TrustVault does not guarantee complete prevention of copying.
+Page images can still be captured using screenshots, photography, or other recording methods. TrustVault does not guarantee complete prevention of copying.
+
+---
 
 ### Threat 4: Unauthorized Sharing or Revocation
 
@@ -101,11 +108,38 @@ A non-owner may attempt to share or revoke another user's documents.
 
 **Testing:**
 
-Automated security tests cover non-owner sharing and revocation attempts.
+- A non-owner attempted to share another user's document.
+- A non-owner attempted to revoke another user's document permission.
 
-**Status:** Automated tests passed.
+Both requests were rejected with HTTP 404 Not Found.
 
-### Threat 5: Audit Log Tampering
+**Status:** Manually and automatically verified successfully.
+
+---
+
+### Threat 5: Unauthorized Document Deletion
+
+**Risk:**
+
+A non-owner may attempt to delete another user's document by manipulating the document ID or sending a direct POST request.
+
+**Mitigation:**
+
+- Verify document ownership on every deletion request.
+- Restrict deletion operations to the document owner.
+- Reject unauthorized deletion requests at the server.
+
+**Testing:**
+
+A non-owner attempted to delete another user's document through the direct deletion endpoint.
+
+The server returned HTTP 404 Not Found, and the document remained in the database.
+
+**Status:** Manually verified successfully.
+
+---
+
+### Threat 6: Audit Log Tampering
 
 **Risk:**
 
@@ -122,26 +156,59 @@ A user may attempt to modify or delete audit records.
 
 **Testing:**
 
-- Database update and delete protection was tested.
-- Audit chain verification was executed.
-- The verification script reported 49 valid records.
+- SQLAlchemy audit modification attempts were rejected.
+- SQLAlchemy audit deletion attempts were rejected.
+- Direct PostgreSQL UPDATE operations were rejected by database triggers.
+- Direct PostgreSQL DELETE operations were rejected by database triggers.
+- Audit chain verification was executed successfully.
 
-**Status:** Verified successfully.
+**Final verification result:**
+
+`AUDIT CHAIN VALID - 80 records verified.`
+
+**Status:** Application-level and database-level protection verified.
+
+**Security limitation:**
+
+Database triggers and hash chaining provide tamper detection and protection against ordinary application-level modifications. They do not independently protect against a privileged database administrator who can disable triggers or rewrite the entire chain.
 
 ## 4. Additional Security Considerations
 
-- Password hashing
-- Server-side session management
-- Input validation
-- File extension and MIME-type validation
-- File size restrictions
-- CSRF protection
-- SQL injection prevention
-- Secret management
-- Secure deployment configuration
-- HTTPS in production
+### Password Security
+- Passwords are stored using secure password hashing.
+- Plain-text passwords are not stored in the database.
 
-Items listed here must be reviewed and tested before production deployment.
+### Session Security
+- Flask-Login manages authenticated user sessions.
+- Login-required routes restrict access to authenticated users.
+
+### Input and File Validation
+- Validate uploaded file extensions and MIME types.
+- Enforce file-size restrictions.
+- Use server-side validation for permission types.
+- Use SQLAlchemy ORM operations for database access.
+
+### CSRF Protection
+- Implemented Flask-WTF CSRF protection.
+- CSRF tokens are included in application POST forms.
+- A POST request without a valid token returned HTTP 400 during manual testing.
+
+### Secret Management
+- Environment variables are stored in `.env`.
+- `.env` is excluded through `.gitignore`.
+- Database credentials and Supabase keys must not be committed to GitHub.
+
+### Storage Security
+- Supabase document storage uses a private bucket.
+- Public bucket access is disabled.
+- Document access is mediated by application authorization checks.
+
+### Production Security
+- Configure HTTPS.
+- Use secure session cookie settings.
+- Configure production environment variables.
+- Review deployment access controls.
+- Avoid exposing sensitive information in application logs.
 
 ## 5. Security Testing Results
 
@@ -150,10 +217,10 @@ Items listed here must be reviewed and tested before production deployment.
 Command:
 
 ```powershell
-pytest -q
+pytest -v
 ```
 
-Result:
+Latest recorded result:
 
 ```text
 9 passed, 7 warnings
@@ -169,40 +236,47 @@ Command:
 python verify_audit.py
 ```
 
-Result:
+Latest recorded result:
 
 ```text
-AUDIT CHAIN VALID - 49 records verified.
+AUDIT CHAIN VALID - 80 records verified.
 ```
 
 ### Manual Security Testing
 
 | Security check | Observed result |
 |---|---|
+| Unauthorized document access | HTTP 403 |
+| Access after revocation | HTTP 403 |
 | View-only direct download | HTTP 403 |
-| Revoked document access | HTTP 403 |
-| Revoked PDF preview access | HTTP 403 |
+| Non-owner sharing | HTTP 404 |
+| Non-owner revocation | HTTP 404 |
+| Non-owner deletion | HTTP 404 |
+| Audit modification through SQLAlchemy | Blocked |
+| Audit deletion through SQLAlchemy | Blocked |
+| PostgreSQL UPDATE trigger | Blocked |
+| PostgreSQL DELETE trigger | Blocked |
 | PDF page-image preview | Successful |
-| Audit update/delete protection | Tested |
+| Audit hash-chain verification | 80 records verified |
 
-These results reflect the last recorded development tests. A fresh regression test will be performed before deployment.
+## 6. Future Security Improvements
 
-## 6. Security Limitations and Future Improvements
-
-- Implement and verify CSRF protection on state-changing forms.
-- Review session cookie security settings.
-- Add stronger file-content validation.
 - Add rate limiting for authentication endpoints.
-- Configure HTTPS and production security settings.
-- Consider stronger audit-chain protection against privileged database administrators.
-- Prevent exposure of sensitive information in logs.
+- Add stronger file-content validation.
+- Review session cookie security settings.
 - Add dedicated automated tests for PDF preview access and immediate revocation.
 - Review access controls for image documents, as browser-displayed images may be saved by users with access.
+- Add monitoring for suspicious account activity.
+- Consider external or independently protected audit backups.
+- Review production HTTPS and deployment configuration.
+- Perform periodic security testing.
 
 ## 7. Conclusion
 
-TrustVault implements server-side document authorization, permission-based sharing, access revocation and a tamper-evident audit trail.
+TrustVault implements server-side document authorization, permission-based sharing, access revocation, private document storage, and a tamper-evident audit trail.
 
 Automated and manual tests have been performed for the implemented security controls.
 
-Security testing remains an ongoing process, and the application must undergo deployment testing before production use.
+The application has passed its recorded automated security tests and the five specified security conditions.
+
+Security testing remains an ongoing process, and production deployment must be separately verified before the application is considered production-ready.

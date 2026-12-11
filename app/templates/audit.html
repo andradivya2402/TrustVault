@@ -100,7 +100,7 @@
                     <th>Document</th>
                     <th>Action</th>
                     <th>Details</th>
-                    <th>Timestamp</th>
+                    <th>Timestamp (IST)</th>
                     <th>Previous Hash</th>
                     <th>Entry Hash</th>
                 </tr>
@@ -138,6 +138,8 @@
                                 action-share
                             {% elif log.action == 'REVOKE' %}
                                 action-revoke
+                            {% elif log.action == 'DELETE' %}
+                                action-delete
                             {% else %}
                                 action-default
                             {% endif %}">
@@ -150,10 +152,10 @@
                     </td>
 
                     <td class="audit-timestamp">
-                        {% if log.created_at %}
-                            {{ log.created_at.strftime('%d %b %Y') }}
+                        {% if log.display_created_at %}
+                            {{ log.display_created_at.strftime('%d %b %Y') }}
                             <small>
-                                {{ log.created_at.strftime('%I:%M:%S %p') }}
+                                {{ log.display_created_at.strftime('%I:%M:%S %p') }} IST
                             </small>
                         {% else %}
                             —

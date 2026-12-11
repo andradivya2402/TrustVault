@@ -3698,5 +3698,37 @@ select:focus-visible {
         font-size: 23px;
     }
 }
+/* DOCUMENT DELETION SECTION */
 
+.library-delete-section {
+    margin-top: 12px;
+    padding: 18px;
+    border: 1px solid #ead5dc;
+    border-radius: 12px;
+    background: #fff8f8;
+}
+
+.library-delete-section h4 {
+    color: #8b3045;
+}
+
+.library-delete-section p {
+    color: #796d77;
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.library-delete-section .btn-danger {
+    background: #a33b50;
+    color: #ffffff;
+    border: none;
+}
+
+.library-delete-section .btn-danger:hover {
+    background: #812b3d;
+}
+.action-delete {
+    background: #fee2e2;
+    color: #b91c1c;
+}
 

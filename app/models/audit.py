@@ -24,11 +24,7 @@ class AuditLog(db.Model):
         nullable=True
     )
 
-    document_id = db.Column(
-        db.Integer,
-        db.ForeignKey("documents.id"),
-        nullable=True
-    )
+    document_id = db.Column(db.Integer,nullable=True)
 
     action = db.Column(
         db.String(50),

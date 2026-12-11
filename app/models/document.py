@@ -53,5 +53,6 @@ class Document(db.Model):
     permissions = db.relationship(
         "DocumentPermission",
         backref="document",
-        lazy=True
+        lazy=True,
+        cascade="all,delete-orphan"
     )
